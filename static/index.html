@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pause Shield — AI Hook-Breaker</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131c2e;
+      --surface-2: #1a253c;
+      --border: #2a3958;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --calm: #2dd4bf;
+      --calm-bg: rgba(45, 212, 191, 0.12);
+      --calm-border: rgba(45, 212, 191, 0.35);
+      --accent: #38bdf8;
+      --low: #22c55e;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.45);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 12px 12px 28px;
+    }
+
+    .container {
+      max-width: 1240px;
+      padding: 1.25rem 1.5rem;
+      margin: 0 auto;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .shield-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--calm-bg);
+      border: 1px solid var(--calm-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--calm);
+      font-size: 1.05rem;
+      font-weight: 500;
+    }
+
+    /* Session Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Input Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.98rem;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .samples-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .samples-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .sample-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--calm);
+      color: var(--calm);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .dropzone strong {
+      color: var(--accent);
+    }
+
+    .preview-box {
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .preview-box.visible {
+      display: flex;
+    }
+
+    .preview-box img {
+      max-width: 120px;
+      max-height: 90px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .file-meta {
+      flex: 1;
+      font-size: 0.9rem;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .clear-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      border-color: var(--critical);
+    }
+
+    /* Audio Controls */
+    .audio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .record-btn {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .record-btn.recording {
+      background: var(--critical);
+      color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+
+    .audio-status {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    audio#audioPreview {
+      width: 100%;
+      margin-top: 12px;
+      display: none;
+    }
+
+    audio#audioPreview.visible {
+      display: block;
+    }
+
+    /* Analyze CTA */
+    .analyze-btn {
+      width: 100%;
+      margin-top: 18px;
+      background: var(--calm);
+      color: #062825;
+      border: none;
+      border-radius: 12px;
+      padding: 15px 20px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Loading & Error */
+    .loading-box {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: var(--calm);
+    }
+
+    .loading-box.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border);
+      border-top-color: var(--calm);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: #fecaca;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Results */
+    #resultsSection {
+      display: none;
+    }
+
+    #resultsSection.visible {
+      display: block;
+    }
+
+    .calm-banner {
+      background: var(--calm-bg);
+      border: 1px solid var(--calm-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .calm-banner-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--calm);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .calm-banner p {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .risk-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .risk-level-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+    }
+
+    .risk-LOW { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .risk-MEDIUM { background: rgba(234, 179, 8, 0.18); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.45); }
+    .risk-HIGH { background: rgba(249, 115, 22, 0.2); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.5); }
+    .risk-CRITICAL { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); }
+
+    .risk-score {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .scam-badge {
+      display: inline-block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* Progress Bars */
+    .tactic-item {
+      margin-bottom: 9px;
+    }
+
+    .tactic-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .tactic-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--high));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    ul.clean-list li {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+    }
+
+    .copy-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      margin-bottom: 10px;
+    }
+
+    .copy-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .entities-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .entity-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .entity-chip span {
+      color: var(--muted);
+      margin-right: 4px;
+      font-weight: 600;
+    }
+
+    /* Listen Calmly & Action Row */
+    .calm-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .calm-header-row .calm-banner-title {
+      margin-bottom: 0;
+    }
+
+    .speak-controls {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .speak-btn,
+    .stop-speak-btn {
+      background: var(--surface-2);
+      color: var(--calm);
+      border: 1px solid var(--calm-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stop-speak-btn {
+      color: #fca5a5;
+      border-color: var(--danger-border);
+      display: none;
+    }
+
+    .stop-speak-btn.visible {
+      display: inline-block;
+    }
+
+    /* Panic-Breaker Checklist */
+    .checklist-card {
+      display: none;
+      margin-bottom: 16px;
+    }
+
+    .checklist-card.visible {
+      display: block;
+    }
+
+    .checklist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .checklist-header .card-title {
+      margin-bottom: 0;
+    }
+
+    .protected-badge {
+      display: none;
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .protected-badge.visible {
+      display: inline-block;
+    }
+
+    .checklist-items {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--calm);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .download-btn {
+      background: var(--surface-2);
+      color: var(--calm);
+      border: 1px solid var(--calm-border);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .download-btn:hover {
+      background: var(--calm-bg);
+    }
+
+    /* Recent Threat History */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-header .card-title {
+      margin-bottom: 0;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .history-empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Safety Profile (Collapsible) */
+    details.profile-card {
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    details.profile-card summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--calm);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.profile-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .profile-fields {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+      align-items: end;
+    }
+
+    .profile-field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .profile-field input,
+    .profile-field select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    .profile-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .save-profile-btn {
+      background: var(--surface-2);
+      color: var(--calm);
+      border: 1px solid var(--calm-border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .profile-saved-msg {
+      font-size: 0.82rem;
+      color: var(--low);
+      font-weight: 600;
+    }
+
+    /* Helplines Footer */
+    .helplines-footer {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .helplines-title {
+      font-weight: 800;
+      color: var(--calm);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.8rem;
+    }
+
+    .helplines-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .helplines-links a,
+    .helplines-links span {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .helplines-links a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .left-results {
+      display: none;
+    }
+
+    .main-grid:has(#resultsSection.visible) .left-results {
+      display: block;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .profile-fields {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .grid-2,
+      .tabs,
+      .stats-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-row">
+        <span class="shield-badge" aria-hidden="true">🛡️</span>
+        <h1>Pause Shield</h1>
+      </div>
+      <p class="subtitle">Spot the Hook. Break the Panic. Before Any Money Moves.</p>
+    </header>
+
+    <section class="stats-bar" aria-label="Session Statistics">
+      <div class="stat-item">
+        <div class="stat-label">Total Scans</div>
+        <div class="stat-value" id="statTotalScans">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">High-Risk Blocked</div>
+        <div class="stat-value" id="statHighRisk">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Last Scam Type</div>
+        <div class="stat-value" id="statLastScam">None yet</div>
+      </div>
+    </section>
+
+    <details class="card profile-card" id="safetyProfileCard">
+      <summary>
+        <span>🛡️ My Safety Profile (Optional)</span>
+        <span style="color:var(--muted); font-size:0.8rem; font-weight:500;">Click to personalize alerts</span>
+      </summary>
+      <div class="profile-fields">
+        <div class="profile-field">
+          <label for="profileMode">Profile Mode</label>
+          <select id="profileMode">
+            <option value="General User">General User</option>
+            <option value="Senior Citizen (Extra-Calm & Simple)">Senior Citizen (Extra-Calm &amp; Simple)</option>
+            <option value="Student / Job Seeker">Student / Job Seeker</option>
+          </select>
+        </div>
+        <div class="profile-field">
+          <label for="trustedContactInput">Trusted Family Contact Name</label>
+          <input type="text" id="trustedContactInput" placeholder="e.g., Son / Mom" />
+        </div>
+        <div class="profile-field">
+          <label for="familySafeWordInput">Private Family Safe-Word</label>
+          <input type="text" id="familySafeWordInput" placeholder="e.g., MangoTree" />
+        </div>
+      </div>
+      <div class="profile-actions">
+        <button type="button" class="save-profile-btn" id="saveProfileBtn">Save Profile</button>
+        <span class="profile-saved-msg" id="profileSavedMsg"></span>
+      </div>
+    </details>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <main class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" role="tab" data-tab="text">Text / Call Transcript</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="image">Screenshot / Image</button>
+        <button class="tab-btn" type="button" role="tab" data-tab="audio">Call Audio</button>
+      </div>
+
+      <!-- Tab 1: Text -->
+      <div class="tab-panel active" id="panel-text">
+        <label class="field-label" for="textInput">Paste the suspicious message, SMS, WhatsApp text, or what the caller is saying:</label>
+        <textarea id="textInput" placeholder="Example: 'This is CBI Cyber Cell. Your Aadhaar is linked to a parcel with illegal drugs. Stay on Skype video call and do not tell anyone...'"></textarea>
+        <div class="samples-row">
+          <span class="samples-label">Try a sample:</span>
+          <button type="button" class="sample-btn" data-sample="digital_arrest">Digital Arrest Call</button>
+          <button type="button" class="sample-btn" data-sample="voice_clone">Voice-Clone Relative Emergency</button>
+          <button type="button" class="sample-btn" data-sample="safe_bank">Safe Bank Alert</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Image -->
+      <div class="tab-panel" id="panel-image">
+        <label class="field-label">Upload or drop a screenshot of a chat, fake notice, or payment request:</label>
+        <div class="dropzone" id="imageDropzone">
+          <p><strong>Click to choose</strong> or drag &amp; drop an image here (PNG, JPG, WebP)</p>
+          <input type="file" id="imageInput" accept="image/*" hidden />
+        </div>
+        <div class="preview-box" id="imagePreviewBox">
+          <img id="imagePreview" alt="Uploaded screenshot preview" />
+          <div class="file-meta" id="imageFileName"></div>
+          <button type="button" class="clear-btn" id="clearImageBtn">Remove</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Audio -->
+      <div class="tab-panel" id="panel-audio">
+        <label class="field-label">Upload a call recording or record the caller live on speakerphone:</label>
+        <div class="dropzone" id="audioDropzone">
+          <p><strong>Click to choose</strong> or drag &amp; drop an audio file (MP3, WAV, M4A, WebM)</p>
+          <input type="file" id="audioInput" accept="audio/*" hidden />
+        </div>
+        <div class="audio-controls">
+          <button type="button" class="record-btn" id="recordBtn">● Record Mic</button>
+          <span class="audio-status" id="audioStatus">No audio selected</span>
+          <button type="button" class="clear-btn" id="clearAudioBtn" style="display:none;">Remove</button>
+        </div>
+        <audio id="audioPreview" controls></audio>
+      </div>
+
+      <button type="button" class="analyze-btn" id="analyzeBtn">Pause &amp; Analyze This Hook</button>
+    </main>
+
+      <div class="left-results">
+        <div class="grid-2">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-title">Plain-English Red Flags</div>
+            <ul class="clean-list" id="redFlagsList"></ul>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-title">2 Questions to Expose the Caller</div>
+            <ul class="clean-list" id="challengeList"></ul>
+          </div>
+        </div>
+
+        <div class="card" id="report1930Card">
+          <div class="card-title">1930 / Cybercrime Report Draft</div>
+          <div class="entities-row" id="entitiesRow"></div>
+          <div class="copy-box" id="report1930Box"></div>
+          <div class="btn-row">
+            <button type="button" class="copy-btn" id="copy1930Btn">Copy 1930 Report</button>
+            <button type="button" class="download-btn" id="downloadEvidenceBtn">⬇ Download Evidence (.txt)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="loading-box" id="loadingBox">
+      <div class="spinner"></div>
+      <span>Checking for coercion tactics… Take a deep breath.</span>
+    </div>
+
+    <div class="error-banner" id="errorBanner" role="alert"></div>
+
+    <section id="resultsSection" aria-live="polite">
+      <div class="calm-banner">
+        <div class="calm-header-row">
+          <div class="calm-banner-title">Take a Breath — Pause First</div>
+          <div class="speak-controls">
+            <button type="button" class="speak-btn" id="listenCalmlyBtn">🔊 Listen Calmly (Read Aloud)</button>
+            <button type="button" class="stop-speak-btn" id="stopSpeakBtn">■ Stop</button>
+          </div>
+        </div>
+        <p id="calmGroundingText"></p>
+      </div>
+
+      <div class="card checklist-card" id="panicChecklistCard">
+        <div class="checklist-header">
+          <div class="card-title">Panic-Breaker Checklist</div>
+          <span class="protected-badge" id="protectedBadge">✓ Protected</span>
+        </div>
+        <div class="checklist-items">
+          <label class="check-item">
+            <input type="checkbox" class="panic-check" />
+            <span>I hung up / paused the conversation</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" class="panic-check" />
+            <span>I have NOT shared any OTP, PIN, or screen access</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" class="panic-check" />
+            <span>I will verify via an official app or saved family number</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Risk Assessment</div>
+          <div class="risk-row">
+            <span class="risk-level-pill" id="riskLevelPill">HIGH</span>
+            <span class="risk-score"><span id="riskScoreVal">0</span>/100</span>
+          </div>
+          <div class="scam-badge" id="scamTypeBadge">—</div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Psychological Hook Breakdown</div>
+          <div class="tactic-item">
+            <div class="tactic-header"><span>Fake Authority</span><span id="valAuthority">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barAuthority" style="width:0%"></div></div>
+          </div>
+          <div class="tactic-item">
+            <div class="tactic-header"><span>Artificial Deadline</span><span id="valDeadline">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barDeadline" style="width:0%"></div></div>
+          </div>
+          <div class="tactic-item">
+            <div class="tactic-header"><span>Fear &amp; Threat</span><span id="valFear">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barFear" style="width:0%"></div></div>
+          </div>
+          <div class="tactic-item">
+            <div class="tactic-header"><span>Secrecy / Isolation</span><span id="valSecrecy">0%</span></div>
+            <div class="bar-track"><div class="bar-fill" id="barSecrecy" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="familyAlertCard">
+        <div class="card-title">Break the Secrecy — Alert Family or a Trusted Friend</div>
+        <div class="copy-box" id="familyAlertBox"></div>
+        <button type="button" class="copy-btn" id="copyFamilyBtn">Copy Family Alert</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Recent Threat History">
+      <div class="history-header">
+        <div class="card-title">Recent Threat History</div>
+        <button type="button" class="clear-btn" id="clearHistoryBtn">Clear</button>
+      </div>
+      <ul class="history-list" id="threatHistoryList"></ul>
+    </section>
+    </div>
+  </div>
+
+    <footer class="helplines-footer" aria-label="Official Indian Anti-Scam Helplines">
+      <span class="helplines-title">Official Indian Anti-Scam Helplines</span>
+      <div class="helplines-links">
+        <span>National Cyber Crime Helpline: <strong>1930</strong></span>
+        <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">NCRP Portal (cybercrime.gov.in)</a>
+        <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener noreferrer">Chakshu Fraud Reporting (sancharsaathi.gov.in)</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const SAMPLES = {
+      digital_arrest:
+        "TRAI Urgent Notice: Your mobile number will be disconnected in 2 hours due to illegal money laundering complaints. Connect immediately to Mumbai Cyber Crime Inspector Verma on Skype. Do not disconnect the call or inform anyone, otherwise an arrest warrant will be executed.",
+      voice_clone:
+        "Mom please help, it's me! I just got into a bad car accident near the highway and the police are holding me. My phone is broken so I'm calling from an officer's number. Please send Rs 45,000 immediately to UPI helpdesk.care99@okicici so they don't lock me up. Don't call my old number!",
+      safe_bank:
+        "HDFC Bank Alert: Your statement for Credit Card ending 4821 is generated. Total due Rs 3,420 by 18th of this month. Log in to your official HDFC NetBanking app to view or pay. Never share your OTP or PIN with anyone."
+    };
+
+    const STATS_KEY = "pauseshield_session_stats_v1";
+    const HISTORY_KEY = "pauseshield_threat_history_v1";
+    const PROFILE_KEY = "pauseshield_safety_profile_v1";
+    let lastAnalysisData = null;
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { mode: "General User", contactName: "", safeWord: "" };
+    }
+
+    function saveProfile(profile) {
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      } catch (_) {}
+    }
+
+    const profileModeEl = document.getElementById("profileMode");
+    const trustedContactEl = document.getElementById("trustedContactInput");
+    const familySafeWordEl = document.getElementById("familySafeWordInput");
+    const profileSavedMsgEl = document.getElementById("profileSavedMsg");
+
+    (function initProfile() {
+      const p = loadProfile();
+      profileModeEl.value = p.mode || "General User";
+      trustedContactEl.value = p.contactName || "";
+      familySafeWordEl.value = p.safeWord || "";
+    })();
+
+    document.getElementById("saveProfileBtn").addEventListener("click", () => {
+      saveProfile({
+        mode: profileModeEl.value,
+        contactName: trustedContactEl.value.trim(),
+        safeWord: familySafeWordEl.value.trim()
+      });
+      profileSavedMsgEl.textContent = "Saved!";
+      setTimeout(() => { profileSavedMsgEl.textContent = ""; }, 1800);
+    });
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { totalScans: 0, highRiskBlocked: 0, lastScamType: "None yet" };
+    }
+
+    function saveStats(stats) {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch (_) {}
+      renderStats(stats);
+    }
+
+    function renderStats(stats) {
+      document.getElementById("statTotalScans").textContent = String(stats.totalScans || 0);
+      document.getElementById("statHighRisk").textContent = String(stats.highRiskBlocked || 0);
+      document.getElementById("statLastScam").textContent = stats.lastScamType || "None yet";
+    }
+
+    renderStats(loadStats());
+
+    // Recent Threat History
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function saveHistory(items) {
+      const trimmed = items.slice(0, 5);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+      } catch (_) {}
+      renderHistory(trimmed);
+    }
+
+    function renderHistory(items) {
+      const listEl = document.getElementById("threatHistoryList");
+      listEl.innerHTML = "";
+      if (!items || items.length === 0) {
+        const li = document.createElement("li");
+        li.className = "history-empty";
+        li.textContent = "No recent scans yet.";
+        listEl.appendChild(li);
+        return;
+      }
+      items.forEach((entry) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+
+        const left = document.createElement("div");
+        const title = document.createElement("div");
+        title.style.fontWeight = "700";
+        title.textContent = entry.scam_type || "Unknown";
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        meta.textContent = entry.timestamp || "";
+        left.appendChild(title);
+        left.appendChild(meta);
+
+        const badge = document.createElement("span");
+        const lvl = String(entry.risk_level || "MEDIUM").toUpperCase();
+        badge.className = "risk-level-pill risk-" + (["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(lvl) ? lvl : "MEDIUM");
+        badge.style.fontSize = "0.78rem";
+        badge.style.padding = "4px 10px";
+        badge.textContent = `${lvl} (${entry.risk_score ?? 0})`;
+
+        li.appendChild(left);
+        li.appendChild(badge);
+        listEl.appendChild(li);
+      });
+    }
+
+    renderHistory(loadHistory());
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      saveHistory([]);
+    });
+
+    // Tabs
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        tabPanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Sample buttons
+    const textInput = document.getElementById("textInput");
+    function hideStaleResults() {
+      document.getElementById("resultsSection").classList.remove("visible");
+    }
+
+    textInput.addEventListener("input", hideStaleResults);
+
+    document.querySelectorAll(".sample-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        textInput.value = SAMPLES[btn.dataset.sample] || "";
+        hideStaleResults();
+        textInput.focus();
+      });
+    });
+
+    // Image handling
+    let selectedImageFile = null;
+    const imageDropzone = document.getElementById("imageDropzone");
+    const imageInput = document.getElementById("imageInput");
+    const imagePreviewBox = document.getElementById("imagePreviewBox");
+    const imagePreview = document.getElementById("imagePreview");
+    const imageFileName = document.getElementById("imageFileName");
+    const clearImageBtn = document.getElementById("clearImageBtn");
+
+    function setImageFile(file) {
+      if (!file) return;
+      hideStaleResults();
+      selectedImageFile = file;
+      imageFileName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imagePreview.src = e.target.result;
+        imagePreviewBox.classList.add("visible");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImageFile() {
+      selectedImageFile = null;
+      imageInput.value = "";
+      imagePreview.src = "";
+      imagePreviewBox.classList.remove("visible");
+    }
+
+    imageDropzone.addEventListener("click", () => imageInput.click());
+    imageInput.addEventListener("change", (e) => setImageFile(e.target.files[0]));
+    clearImageBtn.addEventListener("click", clearImageFile);
+
+    imageDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      imageDropzone.classList.add("dragover");
+    });
+    imageDropzone.addEventListener("dragleave", () => imageDropzone.classList.remove("dragover"));
+    imageDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      imageDropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setImageFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Audio handling + MediaRecorder
+    let selectedAudioFile = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let activeStream = null;
+    let audioObjectUrl = null;
+
+    const audioDropzone = document.getElementById("audioDropzone");
+    const audioInput = document.getElementById("audioInput");
+    const recordBtn = document.getElementById("recordBtn");
+    const audioStatus = document.getElementById("audioStatus");
+    const clearAudioBtn = document.getElementById("clearAudioBtn");
+    const audioPreview = document.getElementById("audioPreview");
+
+    function setAudioFile(file, label) {
+      if (!file) return;
+      hideStaleResults();
+      selectedAudioFile = file;
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = URL.createObjectURL(file);
+      audioPreview.src = audioObjectUrl;
+      audioPreview.classList.add("visible");
+      audioStatus.textContent = label || `${file.name} (${Math.round(file.size / 1024)} KB)`;
+      clearAudioBtn.style.display = "inline-block";
+    }
+
+    function clearAudioFile() {
+      selectedAudioFile = null;
+      audioInput.value = "";
+      if (audioObjectUrl) {
+        URL.revokeObjectURL(audioObjectUrl);
+        audioObjectUrl = null;
+      }
+      audioPreview.src = "";
+      audioPreview.classList.remove("visible");
+      audioStatus.textContent = "No audio selected";
+      clearAudioBtn.style.display = "none";
+    }
+
+    audioDropzone.addEventListener("click", () => audioInput.click());
+    audioInput.addEventListener("change", (e) => setAudioFile(e.target.files[0]));
+    clearAudioBtn.addEventListener("click", clearAudioFile);
+
+    audioDropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      audioDropzone.classList.add("dragover");
+    });
+    audioDropzone.addEventListener("dragleave", () => audioDropzone.classList.remove("dragover"));
+    audioDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      audioDropzone.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setAudioFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    recordBtn.addEventListener("click", async () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        recordBtn.classList.remove("recording");
+        recordBtn.textContent = "● Record Mic";
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError("Microphone recording is not supported in this browser. Please upload an audio file instead.");
+        return;
+      }
+
+      try {
+        hideError();
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(activeStream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const mimeType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(recordedChunks, { type: mimeType });
+          const file = new File([blob], "recorded-call.webm", { type: mimeType });
+          setAudioFile(file, `Recorded clip (${Math.round(file.size / 1024)} KB)`);
+          if (activeStream) {
+            activeStream.getTracks().forEach((t) => t.stop());
+            activeStream = null;
+          }
+        };
+
+        mediaRecorder.start();
+        recordBtn.classList.add("recording");
+        recordBtn.textContent = "■ Stop Recording";
+        audioStatus.textContent = "Recording live audio…";
+      } catch (err) {
+        showError("Could not access microphone: " + err.message);
+      }
+    });
+
+    // UI Helpers
+    const loadingBox = document.getElementById("loadingBox");
+    const errorBanner = document.getElementById("errorBanner");
+    const resultsSection = document.getElementById("resultsSection");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add("visible");
+    }
+
+    function hideError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("visible");
+    }
+
+    function setBar(barId, valId, score) {
+      const clamped = Math.max(0, Math.min(100, Number(score) || 0));
+      document.getElementById(barId).style.width = clamped + "%";
+      document.getElementById(valId).textContent = clamped + "%";
+    }
+
+    function renderList(elId, items) {
+      const ul = document.getElementById(elId);
+      ul.innerHTML = "";
+      const list = Array.isArray(items) ? items : [];
+      if (list.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "None identified.";
+        ul.appendChild(li);
+        return;
+      }
+      list.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = String(item);
+        ul.appendChild(li);
+      });
+    }
+
+    function renderEntities(entities) {
+      const row = document.getElementById("entitiesRow");
+      row.innerHTML = "";
+      const groups = [
+        ["Phone", entities && entities.phones],
+        ["UPI", entities && entities.upi_ids],
+        ["URL", entities && entities.urls]
+      ];
+      let count = 0;
+      groups.forEach(([label, arr]) => {
+        if (Array.isArray(arr)) {
+          arr.forEach((val) => {
+            count++;
+            const chip = document.createElement("div");
+            chip.className = "entity-chip";
+            const tag = document.createElement("span");
+            tag.textContent = label + ":";
+            chip.appendChild(tag);
+            chip.appendChild(document.createTextNode(" " + String(val)));
+            row.appendChild(chip);
+          });
+        }
+      });
+      if (count === 0) {
+        const chip = document.createElement("div");
+        chip.className = "entity-chip";
+        chip.textContent = "No phone numbers, UPI IDs, or URLs detected.";
+        row.appendChild(chip);
+      }
+    }
+
+    function renderResults(data) {
+      lastAnalysisData = data;
+      stopSpeech();
+
+      document.getElementById("calmGroundingText").textContent =
+        data.calm_grounding || "Pause before acting. Do not transfer money or share OTPs.";
+
+      const level = String(data.risk_level || "MEDIUM").toUpperCase();
+      const pill = document.getElementById("riskLevelPill");
+      pill.textContent = level;
+      pill.className = "risk-level-pill risk-" + (["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(level) ? level : "MEDIUM");
+
+      const numericScore = Number(data.risk_score) || 0;
+      document.getElementById("riskScoreVal").textContent = String(numericScore);
+      document.getElementById("scamTypeBadge").textContent = data.scam_type || "Unclear";
+
+      // Panic-Breaker Checklist (shown when risk_score >= 50)
+      const checklistCard = document.getElementById("panicChecklistCard");
+      const protectedBadge = document.getElementById("protectedBadge");
+      const checks = document.querySelectorAll(".panic-check");
+      checks.forEach((cb) => { cb.checked = false; });
+      protectedBadge.classList.remove("visible");
+      if (numericScore >= 50) {
+        checklistCard.classList.add("visible");
+      } else {
+        checklistCard.classList.remove("visible");
+      }
+
+      const tactics = data.hook_tactics || {};
+      setBar("barAuthority", "valAuthority", tactics.fake_authority);
+      setBar("barDeadline", "valDeadline", tactics.artificial_deadline);
+      setBar("barFear", "valFear", tactics.fear_and_threat);
+      setBar("barSecrecy", "valSecrecy", tactics.secrecy_isolation);
+
+      renderList("redFlagsList", data.red_flags);
+      renderList("challengeList", data.challenge_questions);
+
+      const profile = loadProfile();
+      let familyAlertText = data.family_alert_message || "";
+      if (profile.contactName && familyAlertText) {
+        familyAlertText = `Hi ${profile.contactName}, ${familyAlertText}`;
+      }
+      const scamTypeStr = String(data.scam_type || "");
+      if (
+        profile.safeWord &&
+        /relative|voice|clone|impersonat|family|friend|emergency/i.test(scamTypeStr)
+      ) {
+        familyAlertText += `\n\nSafe-Word Reminder: Ask the caller for your private family safe-word ("${profile.safeWord}") before believing or sending anything.`;
+      }
+
+      document.getElementById("familyAlertBox").textContent = familyAlertText;
+      renderEntities(data.extracted_entities || {});
+      document.getElementById("report1930Box").textContent = data.report_1930_summary || "";
+
+      const showEscalationCards = numericScore >= 40;
+      document.getElementById("familyAlertCard").style.display = showEscalationCards ? "" : "none";
+      document.getElementById("report1930Card").style.display = showEscalationCards ? "" : "none";
+
+      resultsSection.classList.add("visible");
+      resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      // Update session stats
+      const stats = loadStats();
+      stats.totalScans = (stats.totalScans || 0) + 1;
+      if (level === "HIGH" || level === "CRITICAL" || numericScore >= 65) {
+        stats.highRiskBlocked = (stats.highRiskBlocked || 0) + 1;
+      }
+      stats.lastScamType = data.scam_type || "Unknown";
+      saveStats(stats);
+
+      // Update recent threat history (last 5)
+      const history = loadHistory();
+      history.unshift({
+        timestamp: new Date().toLocaleString(),
+        scam_type: data.scam_type || "Unknown",
+        risk_level: level,
+        risk_score: numericScore
+      });
+      saveHistory(history);
+    }
+
+    // Analyze action
+    analyzeBtn.addEventListener("click", async () => {
+      hideError();
+      const textVal = textInput.value.trim();
+      if (!textVal && !selectedImageFile && !selectedAudioFile) {
+        showError("Please paste text, upload a screenshot, or upload/record call audio first.");
+        return;
+      }
+
+      const formData = new FormData();
+      if (textVal) formData.append("text", textVal);
+      if (selectedImageFile) formData.append("image", selectedImageFile);
+      if (selectedAudioFile) formData.append("audio", selectedAudioFile);
+
+      analyzeBtn.disabled = true;
+      loadingBox.classList.add("visible");
+      resultsSection.classList.remove("visible");
+
+      try {
+        const res = await fetch("/analyze-hook", {
+          method: "POST",
+          body: formData
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload.detail || `Server returned ${res.status}`);
+        }
+        renderResults(payload);
+      } catch (err) {
+        showError("Analysis could not be completed: " + err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        loadingBox.classList.remove("visible");
+      }
+    });
+
+    // Copy buttons
+    function setupCopyButton(btnId, sourceId, defaultText) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener("click", async () => {
+        const text = document.getElementById(sourceId).textContent;
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => {
+            btn.textContent = defaultText;
+          }, 1800);
+        } catch (_) {
+          showError("Could not copy automatically. Please select and copy the text manually.");
+        }
+      });
+    }
+
+    setupCopyButton("copyFamilyBtn", "familyAlertBox", "Copy Family Alert");
+    setupCopyButton("copy1930Btn", "report1930Box", "Copy 1930 Report");
+
+    // 1. Listen Calmly (Read Aloud) via window.speechSynthesis
+    const listenCalmlyBtn = document.getElementById("listenCalmlyBtn");
+    const stopSpeakBtn = document.getElementById("stopSpeakBtn");
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      stopSpeakBtn.classList.remove("visible");
+      listenCalmlyBtn.textContent = "🔊 Listen Calmly (Read Aloud)";
+    }
+
+    listenCalmlyBtn.addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) {
+        showError("Read Aloud is not supported in this browser.");
+        return;
+      }
+      if (!lastAnalysisData) return;
+
+      stopSpeech();
+      const grounding = lastAnalysisData.calm_grounding || "";
+      const flags = Array.isArray(lastAnalysisData.red_flags)
+        ? lastAnalysisData.red_flags.join(". ")
+        : "";
+      const spokenText = flags
+        ? `${grounding}. Warning signs detected: ${flags}.`
+        : grounding;
+
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      utterance.rate = 0.95;
+      utterance.onend = stopSpeech;
+      utterance.onerror = stopSpeech;
+
+      stopSpeakBtn.classList.add("visible");
+      listenCalmlyBtn.textContent = "🔊 Reading Aloud…";
+      window.speechSynthesis.speak(utterance);
+    });
+
+    stopSpeakBtn.addEventListener("click", stopSpeech);
+
+    // 2. Interactive Panic-Breaker Checklist
+    const panicChecks = document.querySelectorAll(".panic-check");
+    const protectedBadge = document.getElementById("protectedBadge");
+    panicChecks.forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const allChecked = Array.from(panicChecks).every((box) => box.checked);
+        protectedBadge.classList.toggle("visible", allChecked);
+      });
+    });
+
+    // 3. Download Evidence (.txt)
+    document.getElementById("downloadEvidenceBtn").addEventListener("click", () => {
+      if (!lastAnalysisData) return;
+      const now = new Date();
+      const isoStamp = now.toISOString();
+      const fileStamp = isoStamp.replace(/[:.]/g, "-").slice(0, 19);
+      const entities = lastAnalysisData.extracted_entities || {};
+      const flags = Array.isArray(lastAnalysisData.red_flags) ? lastAnalysisData.red_flags : [];
+
+      const lines = [
+        "PAUSESHIELD — SCAM EVIDENCE REPORT",
+        `Generated: ${isoStamp}`,
+        "----------------------------------------",
+        `Scam Type: ${lastAnalysisData.scam_type || "Unknown"}`,
+        `Risk Score: ${lastAnalysisData.risk_score ?? 0}/100 (${lastAnalysisData.risk_level || "UNKNOWN"})`,
+        "",
+        "EXTRACTED ENTITIES:",
+        `- Phones: ${(entities.phones && entities.phones.length) ? entities.phones.join(", ") : "None"}`,
+        `- UPI IDs: ${(entities.upi_ids && entities.upi_ids.length) ? entities.upi_ids.join(", ") : "None"}`,
+        `- URLs: ${(entities.urls && entities.urls.length) ? entities.urls.join(", ") : "None"}`,
+        "",
+        "RED FLAGS:",
+        ...(flags.length ? flags.map((f, i) => `${i + 1}. ${f}`) : ["None listed."]),
+        "",
+        "1930 / CYBERCRIME REPORT SUMMARY:",
+        lastAnalysisData.report_1930_summary || "N/A",
+        ""
+      ];
+
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `pauseshield-evidence-${fileStamp}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
